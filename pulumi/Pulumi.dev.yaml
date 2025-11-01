@@ -1,0 +1,22 @@
+config:
+  aws:region: us-east-1
+  media-jobs:projectName: media-jobs
+  media-jobs:environment: dev
+  media-jobs:cidr: 10.0.0.0/16
+  media-jobs:natGateways: 1
+  media-jobs:albIdleTimeout: 60
+  media-jobs:minTasks: 1
+  media-jobs:maxTasks: 10
+  media-jobs:cpuTarget: 60
+  media-jobs:reqPerTarget: 700
+  media-jobs:auroraMinACU: 0.5
+  media-jobs:auroraMaxACU: 4
+  media-jobs:logRetentionDays: 14
+  media-jobs:dbName: appdb
+  media-jobs:dbUsername: appuser
+  media-jobs:domainName: ""
+  media-jobs:hostedZoneId: ""
+  media-jobs:jwtSecret:
+    secure: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA  # Override with: pulumi config set --secret jwtSecret $(openssl rand -base64 32)
+  media-jobs:dbPassword:
+    secure: BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB  # Override with: pulumi config set --secret dbPassword $(openssl rand -base64 24)

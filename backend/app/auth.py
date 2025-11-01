@@ -21,11 +21,11 @@ def create_token(sub: str) -> str:
     payload = {"sub": sub, "iat": now, "exp": now + JWT_EXPIRE_MIN*60}
     return jwt.encode(payload, JWT_SECRET, algorithm="HS256")
 
-def require_auth(token: str | None) -> str:
+def require_auth(token: str | None) -> int:
     if not token: raise HTTPException(status_code=401, detail="Missing token")
     try:
         token = token.replace("Bearer ", "")
         payload = jwt.decode(token, JWT_SECRET, algorithms=["HS256"])
-        return payload["sub"]
+        return int(payload["sub"])
     except Exception:
         raise HTTPException(status_code=401, detail="Invalid token")

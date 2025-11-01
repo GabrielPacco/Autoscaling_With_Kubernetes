@@ -6,6 +6,13 @@ const jobs = ref<any[]>([]);
 const loading = ref(false);
 const error = ref<string | null>(null);
 
+const headers = [
+  { title: 'ID', key: 'id', align: 'start' },
+  { title: 'Status', key: 'status', align: 'start' },
+  { title: 'Tipo', key: 'type', align: 'start' },
+  { title: 'Media ID', key: 'media_id', align: 'start' },
+];
+
 async function load() {
   loading.value = true;
   error.value = null;
@@ -22,25 +29,22 @@ onMounted(load);
 </script>
 
 <template>
-  <main style="padding:24px; font-family: system-ui;">
-    <h2>Jobs</h2>
-    <p v-if="loading">Cargando…</p>
-    <p v-if="error" style="color:#b00">{{ error }}</p>
-
-    <table v-if="jobs.length" border="1" cellspacing="0" cellpadding="6">
-      <thead>
-        <tr><th>ID</th><th>Status</th><th>Tipo</th><th>Media ID</th></tr>
-      </thead>
-      <tbody>
-        <tr v-for="j in jobs" :key="j.id">
-          <td>{{ j.id }}</td>
-          <td>{{ j.status }}</td>
-          <td>{{ j.type }}</td>
-          <td>{{ j.media_id }}</td>
-        </tr>
-      </tbody>
-    </table>
-
-    <p v-else>No hay jobs aún.</p>
-  </main>
+  <v-container>
+    <v-card>
+      <v-card-title>
+        Jobs
+        <v-spacer></v-spacer>
+        <v-btn icon @click="load">
+          <v-icon>mdi-refresh</v-icon>
+        </v-btn>
+      </v-card-title>
+      <v-alert v-if="error" type="error" dense>{{ error }}</v-alert>
+      <v-data-table
+        :headers="headers"
+        :items="jobs"
+        :loading="loading"
+        class="elevation-1"
+      ></v-data-table>
+    </v-card>
+  </v-container>
 </template>

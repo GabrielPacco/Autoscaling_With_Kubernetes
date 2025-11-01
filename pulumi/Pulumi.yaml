@@ -1,0 +1,6 @@
+name: media-jobs
+runtime:
+  name: nodejs
+  options:
+    typescript: true
+description: AWS autoscaling infrastructure for Media Jobs application (Vue 3 + FastAPI + Aurora)

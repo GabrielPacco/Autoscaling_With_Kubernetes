@@ -1,12 +1,14 @@
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import select, func
+from typing import List
 from ..auth import get_db, require_auth
 from ..models import MediaAsset
+from ..schemas import MediaCreate, MediaOut, MediaOutWithTotal
 
 router = APIRouter(prefix="/media", tags=["media"])
 
-@router.get("")  # lista con búsqueda y paginación
+@router.get("", response_model=MediaOutWithTotal)
 def list_media(
     authorization: str | None = Header(default=None),
     db: Session = Depends(get_db),
@@ -14,40 +16,34 @@ def list_media(
     page: int = Query(1, ge=1),
     size: int = Query(10, ge=1, le=100),
 ):
-    _ = require_auth(authorization)
+    user_id = require_auth(authorization)
 
-    stmt = select(MediaAsset)
+    stmt = select(MediaAsset).where(MediaAsset.owner_id == user_id)
     if q:
         stmt = stmt.where(MediaAsset.filename.ilike(f"%{q}%"))
 
     total = db.execute(select(func.count()).select_from(stmt.subquery())).scalar_one()
-    rows = db.execute(stmt.order_by(MediaAsset.id.desc()).offset((page-1)*size).limit(size)).scalars().all()
+    rows = db.execute(stmt.order_by(MediaAsset.id.desc()).offset((page - 1) * size).limit(size)).scalars().all()
 
     return {
-        "items": [
-            {"id": m.id, "filename": m.filename, "size": m.size, "mime": m.mime}
-            for m in rows
-        ],
-        "page": page, "size": size, "total": total,
+        "items": rows,
+        "total": total,
     }
 
-@router.post("")  # crear (demo, sin upload)
+@router.post("", response_model=MediaOut)
 def create_media(
-    payload: dict,
+    payload: MediaCreate,
     authorization: str | None = Header(default=None),
     db: Session = Depends(get_db),
 ):
-    _ = require_auth(authorization)
-    filename = payload.get("filename")
-    if not filename:
-        raise HTTPException(422, "filename is required")
+    user_id = require_auth(authorization)
 
     m = MediaAsset(
-        owner_id=1,
-        filename=filename,
-        storage_path=payload.get("storage_path", f"/tmp/{filename}"),
-        size=int(payload.get("size") or 0),
-        mime=payload.get("mime", "application/octet-stream"),
+        owner_id=user_id,
+        filename=payload.filename,
+        storage_path=f"/tmp/{payload.filename}",
+        size=payload.size,
+        mime=payload.mime,
     )
     db.add(m); db.commit(); db.refresh(m)
-    return {"id": m.id}
+    return m

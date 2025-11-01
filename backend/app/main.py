@@ -33,6 +33,8 @@ def health(): return {"status": "ok"}
 
 @app.post("/auth/register")
 def register(body: RegisterIn, db: Session = Depends(get_db)):
+    if len(body.password) < 8:
+        raise HTTPException(422, "Password must be at least 8 characters long")
     exists = db.execute(select(User).where(User.email==body.email)).scalar_one_or_none()
     if exists: raise HTTPException(409, "email already registered")
     u = User(email=body.email, password_hash=hash_password(body.password))
@@ -46,13 +48,6 @@ def login(body: RegisterIn, db: Session = Depends(get_db)):
     if not verify_password(body.password, u.password_hash):
         raise HTTPException(401, "invalid credentials")
     return {"access_token": create_token(str(u.id)), "token_type": "bearer"}
-
-# seed mínimo para probar media
-@app.post("/_seed_media")  # sólo para desarrollo
-def seed_media(db: Session = Depends(get_db)):
-    m = MediaAsset(owner_id=1, filename="demo.mp4", storage_path="/tmp/demo.mp4", size=1234, mime="video/mp4")
-    db.add(m); db.commit(); db.refresh(m)
-    return {"id": m.id}
 
 
 app.include_router(media.router)

@@ -1,29 +1,26 @@
 from fastapi import APIRouter, Depends, HTTPException, Header
 from sqlalchemy.orm import Session
 from sqlalchemy import select
-from datetime import datetime
+from typing import List
 from ..auth import get_db, require_auth
 from ..models import Job, MediaAsset
+from ..schemas import JobCreate, JobOut
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
-@router.post("")
-def create_job(payload: dict, authorization: str | None = Header(default=None), db: Session = Depends(get_db)):
+@router.post("", response_model=JobOut)
+def create_job(payload: JobCreate, authorization: str | None = Header(default=None), db: Session = Depends(get_db)):
     _ = require_auth(authorization)
-    media_id = int(payload.get("media_id", 0))
-    job_type = payload.get("type", "transcode")
-    params = payload.get("params", {})
-    media = db.get(MediaAsset, media_id)
+    media = db.get(MediaAsset, payload.media_id)
     if not media:
         raise HTTPException(404, "media not found")
-    job = Job(media_id=media_id, type=job_type, status="queued", params=params)
+    job = Job(media_id=payload.media_id, type=payload.type, status="queued", params=payload.params)
     db.add(job); db.commit(); db.refresh(job)
-    job.status = "running"; job.started_at = datetime.utcnow(); db.commit()
-    job.status = "done"; job.finished_at = datetime.utcnow(); db.commit()
-    return {"id": job.id, "status": job.status}
+    return job
 
-@router.get("")
+@router.get("", response_model=List[JobOut])
 def list_jobs(authorization: str | None = Header(default=None), db: Session = Depends(get_db)):
     _ = require_auth(authorization)
     rows = db.execute(select(Job)).scalars().all()
-    return [{"id": j.id, "status": j.status, "type": j.type, "media_id": j.media_id} for j in rows]
+    return rows
+

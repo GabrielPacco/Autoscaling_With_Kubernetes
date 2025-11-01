@@ -1,0 +1,133 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Media Jobs Configuration Schema",
+  "description": "Configuration schema for Media Jobs AWS infrastructure",
+  "type": "object",
+  "properties": {
+    "projectName": {
+      "type": "string",
+      "description": "Project name used as prefix for all resources",
+      "default": "media-jobs",
+      "minLength": 3,
+      "maxLength": 32,
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "environment": {
+      "type": "string",
+      "description": "Environment name (dev, staging, prod)",
+      "default": "dev",
+      "enum": ["dev", "staging", "prod"]
+    },
+    "cidr": {
+      "type": "string",
+      "description": "CIDR block for VPC",
+      "default": "10.0.0.0/16",
+      "pattern": "^([0-9]{1,3}\\.){3}[0-9]{1,3}/[0-9]{1,2}$"
+    },
+    "natGateways": {
+      "type": "integer",
+      "description": "Number of NAT Gateways (1 for dev, 2+ for prod high availability)",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 3
+    },
+    "albIdleTimeout": {
+      "type": "integer",
+      "description": "ALB idle timeout in seconds",
+      "default": 60,
+      "minimum": 1,
+      "maximum": 4000
+    },
+    "minTasks": {
+      "type": "integer",
+      "description": "Minimum number of ECS backend tasks",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 100
+    },
+    "maxTasks": {
+      "type": "integer",
+      "description": "Maximum number of ECS backend tasks",
+      "default": 10,
+      "minimum": 1,
+      "maximum": 100
+    },
+    "cpuTarget": {
+      "type": "number",
+      "description": "Target CPU utilization percentage for autoscaling",
+      "default": 60,
+      "minimum": 10,
+      "maximum": 90
+    },
+    "reqPerTarget": {
+      "type": "number",
+      "description": "Target request count per minute per target for autoscaling",
+      "default": 700,
+      "minimum": 100,
+      "maximum": 10000
+    },
+    "auroraMinACU": {
+      "type": "number",
+      "description": "Aurora Serverless v2 minimum capacity units",
+      "default": 0.5,
+      "minimum": 0.5,
+      "maximum": 128
+    },
+    "auroraMaxACU": {
+      "type": "number",
+      "description": "Aurora Serverless v2 maximum capacity units",
+      "default": 4,
+      "minimum": 0.5,
+      "maximum": 128
+    },
+    "logRetentionDays": {
+      "type": "integer",
+      "description": "CloudWatch Logs retention in days",
+      "default": 14,
+      "enum": [1, 3, 5, 7, 14, 30, 60, 90, 120, 150, 180, 365, 400, 545, 731, 1827, 3653]
+    },
+    "dbName": {
+      "type": "string",
+      "description": "Database name",
+      "default": "appdb",
+      "minLength": 1,
+      "maxLength": 63,
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "dbUsername": {
+      "type": "string",
+      "description": "Database master username",
+      "default": "appuser",
+      "minLength": 1,
+      "maxLength": 63,
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "domainName": {
+      "type": "string",
+      "description": "Optional domain name for Route53 (e.g., api.example.com)",
+      "default": ""
+    },
+    "hostedZoneId": {
+      "type": "string",
+      "description": "Route53 hosted zone ID (required if domainName is set)",
+      "default": ""
+    },
+    "jwtSecret": {
+      "type": "string",
+      "description": "JWT secret key (use pulumi config set --secret)",
+      "secret": true
+    },
+    "dbPassword": {
+      "type": "string",
+      "description": "Database master password (use pulumi config set --secret)",
+      "secret": true,
+      "minLength": 8
+    }
+  },
+  "required": [
+    "projectName",
+    "cidr",
+    "jwtSecret",
+    "dbPassword"
+  ]
+}

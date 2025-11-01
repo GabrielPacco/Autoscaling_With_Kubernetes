@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pulumi version:*)",
+      "Bash(aws --version:*)",
+      "Bash(docker --version:*)",
+      "Bash(curl:*)",
+      "Bash(sh:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

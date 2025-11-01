@@ -1,0 +1,39 @@
+{
+  "name": "media-jobs-infra",
+  "version": "1.0.0",
+  "description": "Pulumi infrastructure for Media Jobs autoscaling AWS deployment",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch",
+    "lint": "eslint src --ext .ts",
+    "format": "prettier --write 'src/**/*.ts'"
+  },
+  "keywords": [
+    "pulumi",
+    "aws",
+    "ecs",
+    "fargate",
+    "autoscaling",
+    "cloudfront",
+    "aurora"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@pulumi/aws": "^6.70.0",
+    "@pulumi/awsx": "^2.20.0",
+    "@pulumi/pulumi": "^3.120.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.12.0",
+    "@typescript-eslint/eslint-plugin": "^7.5.0",
+    "@typescript-eslint/parser": "^7.5.0",
+    "eslint": "^8.57.0",
+    "prettier": "^3.2.5",
+    "typescript": "^5.4.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

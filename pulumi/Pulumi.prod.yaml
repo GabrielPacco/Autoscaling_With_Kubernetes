@@ -1,0 +1,22 @@
+config:
+  aws:region: us-east-1
+  media-jobs:projectName: media-jobs
+  media-jobs:environment: prod
+  media-jobs:cidr: 10.1.0.0/16
+  media-jobs:natGateways: 2
+  media-jobs:albIdleTimeout: 120
+  media-jobs:minTasks: 2
+  media-jobs:maxTasks: 20
+  media-jobs:cpuTarget: 60
+  media-jobs:reqPerTarget: 700
+  media-jobs:auroraMinACU: 1
+  media-jobs:auroraMaxACU: 16
+  media-jobs:logRetentionDays: 30
+  media-jobs:dbName: appdb
+  media-jobs:dbUsername: appuser
+  media-jobs:domainName: ""  # Set to your domain, e.g., api.media-jobs.com
+  media-jobs:hostedZoneId: ""  # Set to your Route53 hosted zone ID
+  media-jobs:jwtSecret:
+    secure: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA  # Override with unique value
+  media-jobs:dbPassword:
+    secure: BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB  # Override with unique value

@@ -44,47 +44,42 @@ function parseErr(e:any){
 </script>
 
 <template>
-  <section class="wrap">
-    <h1>Login</h1>
-
-    <label>Email</label>
-    <input v-model="email" type="email" placeholder="tu@correo.com" />
-
-    <label>Password</label>
-    <input v-model="password" type="password" placeholder="••••••••" />
-
-    <div class="actions">
-      <button class="btn accent" :disabled="loading" @click="doLogin">Login</button>
-      <button class="btn" :disabled="loading" @click="doRegister">Register</button>
-    </div>
-
-    <p v-if="success" class="ok">{{ success }}</p>
-    <p v-if="error" class="err">{{ error }}</p>
-  </section>
+  <v-container class="fill-height" fluid>
+    <v-row align="center" justify="center">
+      <v-col cols="12" sm="8" md="6">
+        <v-card class="elevation-12 pa-4">
+          <v-card-title class="text-center">
+            <v-icon size="64" color="primary">mdi-login</v-icon>
+            <h1 class="text-h4 mt-2">Login</h1>
+          </v-card-title>
+          <v-card-text>
+            <v-form @submit.prevent="doLogin">
+              <v-text-field
+                label="Email"
+                v-model="email"
+                prepend-inner-icon="mdi-account"
+                type="email"
+                variant="outlined"
+                class="mb-4"
+              ></v-text-field>
+              <v-text-field
+                label="Password"
+                v-model="password"
+                prepend-inner-icon="mdi-lock"
+                type="password"
+                variant="outlined"
+                class="mb-4"
+              ></v-text-field>
+              <v-alert v-if="success" type="success" dense class="mb-4">{{ success }}</v-alert>
+              <v-alert v-if="error" type="error" dense class="mb-4">{{ error }}</v-alert>
+              <v-btn type="submit" color="primary" :loading="loading" block size="large">Login</v-btn>
+            </v-form>
+          </v-card-text>
+          <v-card-actions class="justify-center">
+            <v-btn :loading="loading" @click="doRegister" variant="text">Register</v-btn>
+          </v-card-actions>
+        </v-card>
+      </v-col>
+    </v-row>
+  </v-container>
 </template>
-
-<style scoped>
-.wrap{
-  width:min(520px, 100%); margin: 40px auto; padding: 22px 22px 26px;
-  border-radius:16px; background:white; border:1px solid #e5e7eb;
-  box-shadow: 0 10px 30px rgba(0,0,0,.08);
-  font-family: system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue";
-}
-h1{ margin:0 0 16px; color:#0f172a; }
-label{ display:block; margin:12px 0 6px; color:#475569; font-weight:600; }
-input{
-  width:100%; padding:10px 12px; border-radius:10px; border:1px solid #cbd5e1; outline:none;
-}
-input:focus{ border-color:#6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,.18); }
-
-.actions{ display:flex; gap:10px; margin-top:14px; }
-.btn{
-  padding:10px 16px; border-radius:999px; border:1px solid #e5e7eb; background:#fff; cursor:pointer;
-}
-.btn:hover{ transform: translateY(-1px); box-shadow: 0 8px 16px rgba(0,0,0,.08); }
-.btn.accent{ background:#6366f1; color:white; border-color:#6366f1; }
-.btn.accent:hover{ box-shadow: 0 10px 24px rgba(99,102,241,.35); }
-
-.err{ color:#b91c1c; margin-top:10px; }
-.ok{ color:#15803d; margin-top:10px; }
-</style>
