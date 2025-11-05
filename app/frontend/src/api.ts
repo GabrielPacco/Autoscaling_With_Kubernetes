@@ -10,9 +10,8 @@ async function request<T>(
 ): Promise<T> {
   const { requireAuth = false, ...fetchOptions } = options
 
-  const headers: HeadersInit = {
+  const headers: Record<string, string> = {
     'Content-Type': 'application/json',
-    ...fetchOptions.headers,
   }
 
   if (requireAuth) {

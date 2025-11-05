@@ -1,0 +1,30 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: cpu-stress
+  namespace: prodapp
+spec:
+  parallelism: 4
+  completions: 4
+  template:
+    metadata:
+      labels:
+        app: cpu-stress
+    spec:
+      restartPolicy: Never
+      containers:
+      - name: stress
+        image: polinux/stress
+        command:
+        - stress
+        - --cpu
+        - "1"
+        - --timeout
+        - "240s"
+        resources:
+          requests:
+            cpu: 400m
+            memory: 64Mi
+          limits:
+            cpu: 800m
+            memory: 128Mi

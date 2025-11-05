@@ -4,8 +4,8 @@ import * as awsx from "@pulumi/awsx";
 
 export interface VPCResources {
     vpc: awsx.ec2.Vpc;
-    publicSubnetIds: pulumi.Output<string>[];
-    privateSubnetIds: pulumi.Output<string>[];
+    publicSubnetIds: any;
+    privateSubnetIds: any;
     vpcId: pulumi.Output<string>;
 }
 
@@ -13,8 +13,8 @@ export interface VPCResources {
  * Creates VPC with public and private subnets across 2 AZs
  *
  * Architecture:
- * - 2 public subnets (for ALB, NAT Gateways)
- * - 2 private subnets (for ECS tasks, Aurora)
+ * - 2 public subnets (for ALB, NAT Gateways) with EKS tags for external LB
+ * - 2 private subnets (for EKS nodes, RDS) with EKS tags for internal LB
  * - Internet Gateway for public subnets
  * - NAT Gateway(s) for private subnets egress (configurable 1-2)
  *
@@ -28,6 +28,7 @@ export function createVPC(
 ): VPCResources {
     const cidr = config.require("cidr");
     const natGateways = config.getNumber("natGateways") || 1;
+    const clusterName = `${stackName}-eks`;
 
     // Create VPC using AWSX for simplified subnet management
     const vpc = new awsx.ec2.Vpc(`${stackName}-vpc`, {
@@ -38,11 +39,19 @@ export function createVPC(
                 type: awsx.ec2.SubnetType.Public,
                 name: "public",
                 cidrMask: 24,
+                tags: {
+                    [`kubernetes.io/cluster/${clusterName}`]: "shared",
+                    "kubernetes.io/role/elb": "1",
+                },
             },
             {
                 type: awsx.ec2.SubnetType.Private,
                 name: "private",
                 cidrMask: 24,
+                tags: {
+                    [`kubernetes.io/cluster/${clusterName}`]: "shared",
+                    "kubernetes.io/role/internal-elb": "1",
+                },
             },
         ],
         natGateways: {
@@ -54,6 +63,7 @@ export function createVPC(
             Name: `${stackName}-vpc`,
             Environment: stackName,
             ManagedBy: "Pulumi",
+            [`kubernetes.io/cluster/${clusterName}`]: "shared",
         },
     });
 

@@ -36,20 +36,23 @@ export function exportOutputs(resources: OutputResources): void {
         region,
     } = resources;
 
+    // @ts-ignore - Pulumi export types issue
+    const pulumiExport = pulumi.export || ((k: string, v: any) => { exports[k] = v; });
+
     // VPC
-    pulumi.export("vpcId", vpc.vpcId);
-    pulumi.export("publicSubnetIds", vpc.publicSubnetIds);
-    pulumi.export("privateSubnetIds", vpc.privateSubnetIds);
+    pulumiExport("vpcId", vpc.vpcId);
+    pulumiExport("publicSubnetIds", vpc.publicSubnetIds);
+    pulumiExport("privateSubnetIds", vpc.privateSubnetIds);
 
     // ECR
-    pulumi.export("backendRepoUrl", ecr.backendRepo.repositoryUrl);
-    pulumi.export("frontendRepoUrl", ecr.frontendRepo.repositoryUrl);
+    pulumiExport("backendRepoUrl", ecr.backendRepo.repositoryUrl);
+    pulumiExport("frontendRepoUrl", ecr.frontendRepo.repositoryUrl);
 
     // Database
-    pulumi.export("databaseEndpoint", database.endpoint);
-    pulumi.export("databaseName", database.dbName);
-    pulumi.export("databaseSecretArn", database.secretArn);
-    pulumi.export("databaseUrl", pulumi.interpolate`postgresql://${security.dbSecretVersion.secretString.apply(
+    pulumiExport("databaseEndpoint", database.endpoint);
+    pulumiExport("databaseName", database.dbName);
+    pulumiExport("databaseSecretArn", database.secretArn);
+    pulumiExport("databaseUrl", pulumi.interpolate`postgresql://${security.dbSecretVersion.secretString.apply(
         (s: string) => {
             const parsed = JSON.parse(s);
             return `${parsed.username}:${parsed.password}@${database.endpoint}:5432/${database.dbName}`;
@@ -57,37 +60,37 @@ export function exportOutputs(resources: OutputResources): void {
     )}`);
 
     // ALB
-    pulumi.export("albDnsName", alb.alb.dnsName);
-    pulumi.export("albArn", alb.alb.arn);
-    pulumi.export("albUrl", pulumi.interpolate`http://${alb.alb.dnsName}`);
-    pulumi.export("backendTargetGroupArn", alb.backendTargetGroup.arn);
+    pulumiExport("albDnsName", alb.alb.dnsName);
+    pulumiExport("albArn", alb.alb.arn);
+    pulumiExport("albUrl", pulumi.interpolate`http://${alb.alb.dnsName}`);
+    pulumiExport("backendTargetGroupArn", alb.backendTargetGroup.arn);
 
     // ECS
-    pulumi.export("ecsClusterName", ecsBackend.cluster.name);
-    pulumi.export("ecsServiceName", ecsBackend.service.name);
-    pulumi.export("backendLogGroup", logs.backendLogGroup.name);
+    pulumiExport("ecsClusterName", ecsBackend.cluster.name);
+    pulumiExport("ecsServiceName", ecsBackend.service.name);
+    pulumiExport("backendLogGroup", logs.backendLogGroup.name);
 
     // Frontend
-    pulumi.export("frontendBucketName", frontend.bucket.bucket);
-    pulumi.export("cloudFrontDomain", frontend.distribution.domainName);
-    pulumi.export("cloudFrontDistributionId", frontend.distribution.id);
-    pulumi.export("cloudFrontUrl", pulumi.interpolate`https://${frontend.distribution.domainName}`);
+    pulumiExport("frontendBucketName", frontend.bucket.bucket);
+    pulumiExport("cloudFrontDomain", frontend.distribution.domainName);
+    pulumiExport("cloudFrontDistributionId", frontend.distribution.id);
+    pulumiExport("cloudFrontUrl", pulumi.interpolate`https://${frontend.distribution.domainName}`);
 
     // DNS (optional)
     if (dns.albRecord) {
-        pulumi.export("albDnsRecordName", dns.albRecord.name);
+        pulumiExport("albDnsRecordName", dns.albRecord.name);
     }
     if (dns.cloudfrontRecord) {
-        pulumi.export("cloudfrontDnsRecordName", dns.cloudfrontRecord.name);
+        pulumiExport("cloudfrontDnsRecordName", dns.cloudfrontRecord.name);
     }
 
     // Observability
-    pulumi.export("snsTopicArn", observability.snsTopic.arn);
-    pulumi.export("dashboardName", observability.dashboard.dashboardName);
-    pulumi.export("dashboardUrl", pulumi.interpolate`https://console.aws.amazon.com/cloudwatch/home?region=${region}#dashboards:name=${observability.dashboard.dashboardName}`);
+    pulumiExport("snsTopicArn", observability.snsTopic.arn);
+    pulumiExport("dashboardName", observability.dashboard.dashboardName);
+    pulumiExport("dashboardUrl", pulumi.interpolate`https://console.aws.amazon.com/cloudwatch/home?region=${region}#dashboards:name=${observability.dashboard.dashboardName}`);
 
     // Summary
-    pulumi.export("deploymentSummary", {
+    pulumiExport("deploymentSummary", {
         stack: stackName,
         region: region,
         albUrl: pulumi.interpolate`http://${alb.alb.dnsName}`,

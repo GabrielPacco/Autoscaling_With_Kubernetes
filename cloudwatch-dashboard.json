@@ -1,0 +1,103 @@
+{
+    "widgets": [
+        {
+            "type": "metric",
+            "properties": {
+                "title": "EKS Cluster Node CPU Utilization",
+                "region": "us-east-1",
+                "metrics": [
+                    [ "AWS/EC2", "CPUUtilization", { "stat": "Average" } ]
+                ],
+                "period": 60,
+                "stat": "Average",
+                "yAxis": {
+                    "left": {
+                        "min": 0,
+                        "max": 100
+                    }
+                },
+                "view": "timeSeries",
+                "stacked": false
+            },
+            "width": 12,
+            "height": 6,
+            "x": 0,
+            "y": 0
+        },
+        {
+            "type": "metric",
+            "properties": {
+                "title": "EKS Cluster Nodes Network",
+                "region": "us-east-1",
+                "metrics": [
+                    [ "AWS/EC2", "NetworkIn", { "stat": "Sum" } ],
+                    [ ".", "NetworkOut", { "stat": "Sum" } ]
+                ],
+                "period": 60,
+                "stat": "Sum",
+                "view": "timeSeries",
+                "stacked": false
+            },
+            "width": 12,
+            "height": 6,
+            "x": 12,
+            "y": 0
+        },
+        {
+            "type": "log",
+            "properties": {
+                "title": "Application Logs (Fluent Bit)",
+                "region": "us-east-1",
+                "query": "SOURCE '/aws/containerinsights/dev-autoscaling-context-eks/application'\n| fields @timestamp, @message, kubernetes.namespace_name, kubernetes.pod_name\n| filter kubernetes.namespace_name = 'prodapp'\n| sort @timestamp desc\n| limit 100",
+                "view": "table"
+            },
+            "width": 24,
+            "height": 6,
+            "x": 0,
+            "y": 6
+        },
+        {
+            "type": "metric",
+            "properties": {
+                "title": "Node Disk Utilization",
+                "region": "us-east-1",
+                "metrics": [
+                    [ "AWS/EC2", "EBSReadBytes", { "stat": "Sum" } ],
+                    [ ".", "EBSWriteBytes", { "stat": "Sum" } ]
+                ],
+                "period": 60,
+                "stat": "Sum",
+                "view": "timeSeries",
+                "stacked": false
+            },
+            "width": 12,
+            "height": 6,
+            "x": 0,
+            "y": 12
+        },
+        {
+            "type": "metric",
+            "properties": {
+                "title": "RDS Database Connections",
+                "region": "us-east-1",
+                "metrics": [
+                    [ "AWS/RDS", "DatabaseConnections", "DBInstanceIdentifier", "dev-autoscaling-context-postgres" ],
+                    [ ".", "CPUUtilization", ".", "." ]
+                ],
+                "period": 60,
+                "stat": "Average",
+                "view": "timeSeries",
+                "stacked": false,
+                "yAxis": {
+                    "left": {
+                        "min": 0
+                    }
+                }
+            },
+            "width": 12,
+            "height": 6,
+            "x": 12,
+            "y": 12
+        }
+    ]
+}

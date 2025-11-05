@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: load-generator
+  namespace: prodapp
+spec:
+  containers:
+  - name: load-generator
+    image: busybox:1.36
+    command: ["/bin/sh"]
+    args:
+    - -c
+    - |
+      echo "Iniciando generador de carga..."
+      echo "Presiona Ctrl+C para detener"
+      while true; do
+        wget -q -O- http://php-apache
+      done
+    resources:
+      limits:
+        cpu: 50m
+        memory: 64Mi
+      requests:
+        cpu: 20m
+        memory: 32Mi
+  restartPolicy: Never

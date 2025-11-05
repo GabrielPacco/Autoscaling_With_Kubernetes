@@ -1,0 +1,80 @@
+{
+    "widgets": [
+        {
+            "type": "metric",
+            "properties": {
+                "title": "EKS Nodes - CPU Utilization (Real-time)",
+                "region": "us-east-1",
+                "metrics": [
+                    [ "AWS/EC2", "CPUUtilization", "InstanceId", "i-01ed17c9c3cfca72f", { "stat": "Average", "label": "Node ip-10-0-128-225" } ],
+                    [ "...", "i-0445d8edf1ffb4fb4", { "stat": "Average", "label": "Node ip-10-0-0-37" } ],
+                    [ "...", "i-00b674dbf11df4fdf", { "stat": "Average", "label": "Node ip-10-0-0-35" } ],
+                    [ "...", "i-0513823709b00a99b", { "stat": "Average", "label": "Node ip-10-0-128-30" } ]
+                ],
+                "period": 60,
+                "stat": "Average",
+                "yAxis": {
+                    "left": {
+                        "min": 0,
+                        "max": 100
+                    }
+                },
+                "view": "timeSeries",
+                "stacked": false
+            },
+            "width": 24,
+            "height": 8,
+            "x": 0,
+            "y": 0
+        },
+        {
+            "type": "metric",
+            "properties": {
+                "title": "EKS Nodes - Network Traffic",
+                "region": "us-east-1",
+                "metrics": [
+                    [ "AWS/EC2", "NetworkIn", "InstanceId", "i-01ed17c9c3cfca72f", { "stat": "Sum" } ],
+                    [ "...", "i-0445d8edf1ffb4fb4", { "stat": "Sum" } ],
+                    [ "...", "i-00b674dbf11df4fdf", { "stat": "Sum" } ],
+                    [ "...", "i-0513823709b00a99b", { "stat": "Sum" } ],
+                    [ ".", "NetworkOut", ".", "i-01ed17c9c3cfca72f", { "stat": "Sum" } ],
+                    [ "...", "i-0445d8edf1ffb4fb4", { "stat": "Sum" } ],
+                    [ "...", "i-00b674dbf11df4fdf", { "stat": "Sum" } ],
+                    [ "...", "i-0513823709b00a99b", { "stat": "Sum" } ]
+                ],
+                "period": 60,
+                "stat": "Sum",
+                "view": "timeSeries",
+                "stacked": false
+            },
+            "width": 12,
+            "height": 6,
+            "x": 0,
+            "y": 8
+        },
+        {
+            "type": "metric",
+            "properties": {
+                "title": "RDS Database - Connections & CPU",
+                "region": "us-east-1",
+                "metrics": [
+                    [ "AWS/RDS", "DatabaseConnections", "DBInstanceIdentifier", "dev-autoscaling-context-postgres" ],
+                    [ ".", "CPUUtilization", ".", "." ]
+                ],
+                "period": 60,
+                "stat": "Average",
+                "view": "timeSeries",
+                "stacked": false,
+                "yAxis": {
+                    "left": {
+                        "min": 0
+                    }
+                }
+            },
+            "width": 12,
+            "height": 6,
+            "x": 12,
+            "y": 8
+        }
+    ]
+}

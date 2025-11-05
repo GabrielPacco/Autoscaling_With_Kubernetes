@@ -51,8 +51,8 @@ export function createALB(
     });
 
     // Target Group for backend ECS service
-    const backendTargetGroup = new aws.lb.TargetGroup(`${stackName}-backend-tg`, {
-        name: `${stackName}-backend-tg`,
+    const backendTargetGroup = new aws.lb.TargetGroup(`${stackName}-be-tg`, {
+        name: "dev-auto-ctx-be-tg",
         port: 8000,
         protocol: "HTTP",
         targetType: "ip",

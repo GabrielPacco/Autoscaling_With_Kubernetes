@@ -1,27 +1,25 @@
 import * as pulumi from "@pulumi/pulumi";
 import { createVPC } from "./vpc";
-import { createSecurityResources } from "./security";
+import { createEKS } from "./eks";
+import { createSecurityEKS } from "./security-eks";
 import { createLogGroups } from "./logging";
 import { createECRRepositories } from "./ecr";
-import { createAuroraCluster } from "./database";
-import { createALB } from "./alb";
-import { createBackendECS } from "./ecs-backend";
-import { createFrontendHosting } from "./s3-cloudfront";
-import { createDNSRecords } from "./dns";
-import { createObservability } from "./observability";
-import { exportOutputs } from "./outputs";
+import { createRDSPostgres } from "./rds-standard";
 
 /**
- * Media Jobs - AWS Autoscaling Infrastructure
+ * Media Jobs - AWS EKS Infrastructure
  *
  * Main orchestration file that creates:
- * - VPC with public/private subnets across 2 AZs
- * - Aurora PostgreSQL Serverless v2
- * - ECS Fargate cluster with autoscaling backend
- * - Application Load Balancer
- * - S3 + CloudFront for frontend static hosting
- * - CloudWatch logs, dashboards, and alarms
- * - Optional Route53 DNS records
+ * - VPC with public/private subnets across 2 AZs (with EKS tags)
+ * - EKS cluster with managed node groups
+ * - RDS PostgreSQL standard instance
+ * - ECR repositories for container images
+ * - IRSA for AWS Load Balancer Controller and CloudWatch Agent
+ * - CloudWatch logs and Container Insights
+ * - Secrets Manager and SSM Parameter Store for credentials
+ *
+ * NOTE: Kubernetes resources (Deployments, Services, Ingress, HPA) will be
+ * deployed separately via kubectl or Pulumi Kubernetes provider after cluster is ready.
  */
 
 async function main() {
@@ -35,81 +33,138 @@ async function main() {
 
     const stackName = `${environment}-${projectName}`;
 
-    pulumi.log.info(`Deploying ${stackName} in ${region}...`);
+    pulumi.log.info(`Deploying ${stackName} EKS infrastructure in ${region}...`);
 
-    // 1. Create VPC and networking
-    pulumi.log.info("Creating VPC and networking...");
+    // 1. Create VPC and networking with EKS tags
+    pulumi.log.info("Creating VPC and networking with EKS tags...");
     const vpc = createVPC(stackName, config);
 
-    // 2. Create security resources (IAM roles, security groups, secrets)
-    pulumi.log.info("Creating security resources...");
-    const security = createSecurityResources(stackName, config, vpc);
+    // 2. Create EKS cluster with OIDC provider
+    pulumi.log.info("Creating EKS cluster with managed node group...");
+    const eks = createEKS(stackName, config, vpc);
 
-    // 3. Create CloudWatch log groups
+    // 3. Create security resources (secrets, IRSA roles)
+    pulumi.log.info("Creating security resources and IRSA roles...");
+    const security = createSecurityEKS(
+        stackName,
+        config,
+        eks.oidcProviderArn,
+        eks.oidcProviderUrl
+    );
+
+    // 4. Create CloudWatch log groups
     pulumi.log.info("Creating CloudWatch log groups...");
     const logs = createLogGroups(stackName, config);
 
-    // 4. Create ECR repositories
+    // 5. Create ECR repositories
     pulumi.log.info("Creating ECR repositories...");
     const ecr = createECRRepositories(stackName);
 
-    // 5. Create Aurora Serverless v2 cluster
-    pulumi.log.info("Creating Aurora Serverless v2 cluster...");
-    const database = createAuroraCluster(stackName, config, vpc, security);
-
-    // 6. Create Application Load Balancer
-    pulumi.log.info("Creating Application Load Balancer...");
-    const alb = createALB(stackName, config, vpc, security);
-
-    // 7. Create ECS Fargate backend service with autoscaling
-    pulumi.log.info("Creating ECS backend service...");
-    const ecsBackend = createBackendECS(
+    // 6. Create RDS PostgreSQL standard instance
+    pulumi.log.info("Creating RDS PostgreSQL instance...");
+    const database = createRDSPostgres(
         stackName,
         config,
         vpc,
-        security,
-        logs,
-        ecr,
-        database,
-        alb
+        security.dbSecret,
+        security.dbSecretVersion,
+        eks.nodeGroupSecurityGroup.id
     );
 
-    // 8. Create S3 + CloudFront for frontend hosting
-    pulumi.log.info("Creating S3 + CloudFront for frontend...");
-    const frontend = createFrontendHosting(stackName, config, ecr);
+    // ==================== Exports ====================
 
-    // 9. Create DNS records (optional, if domain configured)
-    pulumi.log.info("Creating DNS records...");
-    const dns = createDNSRecords(stackName, config, alb, frontend);
+    // @ts-ignore - Pulumi export types issue
+    const pulumiExport = pulumi.export || ((k: string, v: any) => { exports[k] = v; });
 
-    // 10. Create observability (dashboards and alarms)
-    pulumi.log.info("Creating observability resources...");
-    const observability = createObservability(
-        stackName,
-        config,
-        ecsBackend,
-        alb,
-        database
-    );
+    // VPC
+    pulumiExport("vpcId", vpc.vpcId);
+    pulumiExport("publicSubnetIds", vpc.publicSubnetIds);
+    pulumiExport("privateSubnetIds", vpc.privateSubnetIds);
 
-    // 11. Export stack outputs
-    pulumi.log.info("Exporting outputs...");
-    exportOutputs({
-        vpc,
-        security,
-        logs,
-        ecr,
-        database,
-        alb,
-        ecsBackend,
-        frontend,
-        dns,
-        observability,
-        stackName,
-        region,
+    // EKS
+    pulumiExport("eksClusterName", eks.cluster.name);
+    pulumiExport("eksClusterEndpoint", eks.cluster.endpoint);
+    pulumiExport("eksClusterArn", eks.cluster.arn);
+    pulumiExport("eksClusterVersion", eks.cluster.version);
+    pulumiExport("eksOidcProviderArn", eks.oidcProviderArn);
+    pulumiExport("eksNodeGroupName", eks.nodeGroup.nodeGroupName);
+    pulumiExport("kubeconfig", eks.kubeconfig);
+
+    // ECR
+    pulumiExport("backendRepoUrl", ecr.backendRepo.repositoryUrl);
+    pulumiExport("frontendRepoUrl", ecr.frontendRepo.repositoryUrl);
+
+    // RDS
+    pulumiExport("rdsEndpoint", database.endpoint);
+    pulumiExport("rdsDbName", database.dbName);
+    pulumiExport("rdsSecretArn", database.secretArn);
+    pulumiExport("rdsDatabaseUrl", pulumi.all([
+        security.dbSecretVersion.secretString,
+        database.endpoint,
+        database.dbName
+    ]).apply(([secretStr, endpoint, dbName]) => {
+        const parsed = JSON.parse(secretStr);
+        return `postgresql://${parsed.username}:${parsed.password}@${endpoint}/${dbName}`;
+    }));
+
+    // IRSA
+    pulumiExport("albControllerRoleArn", security.albControllerRole.arn);
+    pulumiExport("cloudwatchAgentRoleArn", security.cloudwatchAgentRole.arn);
+
+    // Logs
+    pulumiExport("backendLogGroup", logs.backendLogGroup.name);
+
+    // Summary
+    pulumiExport("deploymentSummary", {
+        stack: stackName,
+        region: region,
+        eksCluster: eks.cluster.name,
+        rdsEndpoint: database.endpoint,
+        backendEcr: ecr.backendRepo.repositoryUrl,
+        frontendEcr: ecr.frontendRepo.repositoryUrl,
     });
 
-    pulumi.log.info(`✅ ${stackName} deployment complete!`);
+    // Next steps message
+    pulumiExport("nextSteps", pulumi.interpolate`
+========================================
+EKS Infrastructure Deployment Complete!
+========================================
+
+1. Configure kubectl:
+   aws eks update-kubeconfig --name ${eks.cluster.name} --region ${region}
+
+2. Verify cluster:
+   kubectl get nodes
+   kubectl get pods -A
+
+3. Install AWS Load Balancer Controller (using Helm):
+   helm repo add eks https://aws.github.io/eks-charts
+   helm repo update
+   kubectl apply -k "github.com/aws/eks-charts/stable/aws-load-balancer-controller//crds?ref=master"
+   helm install aws-load-balancer-controller eks/aws-load-balancer-controller \\
+     -n kube-system \\
+     --set clusterName=${eks.cluster.name} \\
+     --set serviceAccount.create=true \\
+     --set serviceAccount.name=aws-load-balancer-controller \\
+     --set serviceAccount.annotations."eks\\.amazonaws\\.com/role-arn"=${security.albControllerRole.arn}
+
+4. Install metrics-server:
+   kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
+
+5. Deploy your application workloads (Deployments, Services, Ingress, HPA)
+
+6. Check RDS connectivity from pods using:
+   kubectl run psql-test --rm -it --image=postgres:15 -- psql ${pulumi.all([
+        security.dbSecretVersion.secretString,
+        database.endpoint,
+        database.dbName
+    ]).apply(([secretStr, endpoint, dbName]) => {
+        const parsed = JSON.parse(secretStr);
+        return `postgresql://${parsed.username}:${parsed.password}@${endpoint}/${dbName}`;
+    })}
+`);
+
+    pulumi.log.info(`✅ ${stackName} EKS infrastructure deployment complete!`);
 }
 
 // Execute main

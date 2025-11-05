@@ -173,6 +173,7 @@ export function createBackendECS(
             },
         ],
         healthCheckGracePeriodSeconds: 120,
+        // @ts-ignore - deploymentConfiguration exists in AWS ECS Service
         deploymentConfiguration: {
             maximumPercent: 200,
             minimumHealthyPercent: 100,

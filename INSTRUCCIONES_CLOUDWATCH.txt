@@ -1,0 +1,187 @@
+================================================================================
+  CÓMO VER LAS MÉTRICAS DEL STRESS TEST EN CLOUDWATCH
+================================================================================
+
+✅ ACABAMOS DE GENERAR UNA CARGA SIGNIFICATIVA:
+
+Timeline del Stress Test:
+- 22:58:28 - Stress test iniciado
+- 22:58:43 - Nodos alcanzaron 42-43% CPU (826m de 2000m)  ← ESTO SE VE EN CLOUDWATCH
+- 23:07:00 - Stress test finalizó (4 minutos de duración)
+- 23:08:00 - CPU bajó a ~1% (baseline)
+
+================================================================================
+  PASO 1: ABRE EL DASHBOARD
+================================================================================
+
+1. Copia y pega este link en tu navegador:
+
+   https://console.aws.amazon.com/cloudwatch/home?region=us-east-1#dashboards:name=EKS-Media-Jobs-Dashboard
+
+2. Si pide login:
+   - Usuario: Cuenta AWS 574436675706
+   - Región: us-east-1 (N. Virginia)
+
+================================================================================
+  PASO 2: AJUSTA EL RANGO DE TIEMPO
+================================================================================
+
+IMPORTANTE: CloudWatch por defecto muestra las últimas 3 horas, lo que hace
+que el pico de CPU se vea muy pequeño.
+
+1. En la esquina SUPERIOR DERECHA del dashboard, busca el selector de tiempo
+   (dice "3h", "1h", "custom", etc.)
+
+2. Click en el selector
+
+3. Selecciona: "Last 1 hour" (Última 1 hora)
+   O mejor aún: "Last 30 minutes" (Últimos 30 minutos)
+
+4. Click en "Apply" o "Aplicar"
+
+5. El gráfico se actualizará y verás el pico de CPU mucho más claro
+
+================================================================================
+  PASO 3: IDENTIFICA EL PICO EN EL GRÁFICO
+================================================================================
+
+En el widget "EKS Nodes - CPU Utilization (Real-time)":
+
+Busca una línea que suba de ~1-2% hasta ~40-45% aproximadamente a las:
+- Hora: 22:58 - 23:07 UTC (o 18:58 - 19:07 hora local)
+
+Deberías ver:
+- ANTES (22:55): CPU ~1-2% (línea casi plana cerca del 0%)
+- DURANTE (22:58-23:07): CPU sube a ~40-45% (línea sube dramáticamente)
+- DESPUÉS (23:08): CPU baja a ~1-2% (línea vuelve a baseline)
+
+La línea que muestra esto es el nodo:
+  "Node ip-10-0-0-37" (InstanceId: i-0445d8edf1ffb4fb4)
+
+================================================================================
+  PASO 4: HACER ZOOM EN EL PICO
+================================================================================
+
+Para ver el pico con más detalle:
+
+1. En el gráfico, CLICK y ARRASTRA para seleccionar solo el periodo
+   22:55 - 23:10
+
+2. El dashboard hará zoom en ese periodo
+
+3. Ahora verás el cambio de 1% → 45% → 1% muy claramente
+
+================================================================================
+  PASO 5: VER MÉTRICAS INDIVIDUALES
+================================================================================
+
+Si quieres ver SOLO el nodo que tuvo la carga:
+
+1. En el widget "EKS Nodes - CPU Utilization (Real-time)"
+
+2. Click en el icono de ⚙️ (Settings) en la esquina del widget
+
+3. En la sección "Metrics", DESMARCA las checkboxes de los otros 3 nodos
+
+4. DEJA SOLO: "Node ip-10-0-0-37"
+
+5. Click en "Update widget"
+
+6. Ahora solo verás una línea con el pico más visible
+
+================================================================================
+  ALTERNATIVA: VER EN METRICS EXPLORER
+================================================================================
+
+Si prefieres ver las métricas sin el dashboard:
+
+1. Ve a: https://console.aws.amazon.com/cloudwatch/home?region=us-east-1#metricsV2:
+
+2. Click en "EC2" en el panel izquierdo
+
+3. Click en "Per-Instance Metrics"
+
+4. En el buscador, escribe: i-0445d8edf1ffb4fb4
+
+5. Selecciona (checkbox) la métrica "CPUUtilization"
+
+6. En el gráfico arriba, ajusta el rango de tiempo a "1h"
+
+7. Verás el pico de CPU claramente
+
+================================================================================
+  VERIFICAR DESDE LA LÍNEA DE COMANDOS
+================================================================================
+
+Si quieres confirmar que las métricas están en CloudWatch, ejecuta:
+
+aws cloudwatch get-metric-statistics \
+  --namespace AWS/EC2 \
+  --metric-name CPUUtilization \
+  --dimensions Name=InstanceId,Value=i-0445d8edf1ffb4fb4 \
+  --start-time 2025-11-04T02:55:00Z \
+  --end-time 2025-11-04T03:10:00Z \
+  --period 60 \
+  --statistics Average,Maximum \
+  --region us-east-1 \
+  --output table
+
+Deberías ver datos que muestran:
+- ~2% antes de 02:58 UTC
+- ~40-45% entre 02:58-03:07 UTC
+- ~2% después de 03:08 UTC
+
+================================================================================
+  ¿POR QUÉ PUEDE QUE NO VEAS NADA?
+================================================================================
+
+Problema 1: Rango de tiempo incorrecto
+→ Solución: Cambia a "Last 1 hour" o "Last 30 minutes"
+
+Problema 2: El gráfico está en escala de 3 horas
+→ Solución: Haz zoom en el periodo 22:55-23:10
+
+Problema 3: Monitoring delay (CloudWatch tarda 1-5 min)
+→ Solución: Espera 5 minutos y refresca la página (F5)
+
+Problema 4: Múltiples líneas dificultan ver el pico
+→ Solución: Oculta las otras 3 líneas (deja solo ip-10-0-0-37)
+
+================================================================================
+  RESUMEN DE LO QUE PASÓ
+================================================================================
+
+✅ Stress test ejecutado: 22:58:28 - 23:07:00 UTC
+✅ Carga generada: 4 pods con CPU intensivo
+✅ Nodo afectado: ip-10-0-0-37 (i-0445d8edf1ffb4fb4)
+✅ CPU pico: ~42-43% (de un baseline de ~1-2%)
+✅ Métricas enviadas a CloudWatch: SÍ ✓
+✅ Visible en Dashboard: SÍ ✓ (ajusta rango de tiempo a 1 hora)
+
+================================================================================
+  PRÓXIMO STRESS TEST
+================================================================================
+
+Si quieres generar OTRA carga para verla en tiempo real:
+
+1. PRIMERO: Abre CloudWatch Dashboard
+2. Ajusta rango a "Last 15 minutes"
+3. LUEGO ejecuta:
+
+   kubectl delete job cpu-stress -n prodapp
+   kubectl apply -f k8s/stress-test-aggressive.yaml
+
+4. En 30-60 segundos verás la línea de CPU subir en el gráfico
+5. El test durará 4 minutos
+6. Después verás la línea bajar nuevamente
+
+================================================================================
+
+DASHBOARD URL:
+https://console.aws.amazon.com/cloudwatch/home?region=us-east-1#dashboards:name=EKS-Media-Jobs-Dashboard
+
+Rango recomendado: "Last 1 hour" o "Last 30 minutes"
+Métrica clave: "EKS Nodes - CPU Utilization (Real-time)"
+Nodo con pico: ip-10-0-0-37
+
+================================================================================
