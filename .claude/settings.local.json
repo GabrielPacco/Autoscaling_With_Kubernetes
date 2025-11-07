@@ -95,7 +95,17 @@
       "Bash(for:*)",
       "Bash(aws ec2 monitor-instances:*)",
       "Bash(do echo \"=== $i/6 (cada 40s) ===\")",
-      "Bash(do echo \"=== Monitor $i/6 ===\")"
+      "Bash(do echo \"=== Monitor $i/6 ===\")",
+      "Bash(\"/c/Program Files/Docker/Docker/resources/bin/kubectl.exe\" version --client)",
+      "Bash(echo:*)",
+      "Bash(kubectl config use-context:*)",
+      "Bash(aws ec2 describe-vpcs:*)",
+      "Bash(do echo \"=== Check $i/10 (every 20s) ===\")",
+      "Bash(aws autoscaling describe-auto-scaling-groups:*)",
+      "Bash(aws autoscaling describe-scaling-activities:*)",
+      "Bash(powershell.exe -Command \"Get-Command kubectl -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source\")",
+      "Bash(powershell.exe -Command \"$env:Path -split '';'' | Select-String docker\")",
+      "Bash(cat:*)"
     ],
     "deny": [],
     "ask": []

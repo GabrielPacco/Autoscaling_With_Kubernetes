@@ -7,6 +7,24 @@
 
 ---
 
+## Scripts de Testing de Autoescalado
+
+Para probar el autoescalado horizontal (HPA) con carga agresiva:
+
+```bash
+# Test completo automatizado (recomendado)
+bash scripts/test-autoscaling-aggressive.sh
+
+# O control manual
+bash scripts/start-load-aggressive.sh   # Iniciar carga
+bash scripts/monitor-hpa.sh             # Monitorear en tiempo real
+bash scripts/stop-load-aggressive.sh    # Detener carga
+```
+
+Ver [scripts/README.md](scripts/README.md) para detalles completos.
+
+---
+
 ## Estado Actual del Deployment
 
 ⚠️ **Blocker Detectado**: Pulumi CLI no está instalado en el entorno de ejecución.
