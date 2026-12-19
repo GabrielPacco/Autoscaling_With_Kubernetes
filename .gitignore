@@ -119,3 +119,7 @@ dmypy.json
 # Custom
 /docs
 .claude/
+
+# Claves locales: copiar desde los archivos .example
+backend/.env.docker
+k8s/01-secrets.yaml
